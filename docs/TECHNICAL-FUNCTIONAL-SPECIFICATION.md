@@ -1,6 +1,6 @@
 # BUBU DATA — Technical Functional Specification
 
-**Application:** BUBU DATA 2.3.6  
+**Application:** BUBU DATA 2.3.7  
 **Language:** US English  
 **Scope:** Implemented functions, callable interfaces, dependencies, storage, authorization, operating requirements, and limits.
 
@@ -103,7 +103,7 @@ The browser bundles `qrcode-generator 1.4.4` under its upstream MIT notice. Prod
 
 | Component | Function | State/dependency |
 | --- | --- | --- |
-| `bootstrap.php`, `lib/application.php` | Load private configuration and application/protocol identity. | `private/config.php`; version 2.3.6. |
+| `bootstrap.php`, `lib/application.php` | Load private configuration and application/protocol identity. | `private/config.php`; version 2.3.7. |
 | `lib/db.php` | SQLite connection, WAL, foreign keys, busy timeout, schema migration. | `private/data/vault.db`; current main schema 8. |
 | `lib/auth.php`, `lib/totp.php` | Operator/customer password, TOTP and session lifecycle. | Account/operator records, encrypted TOTP, private sessions. |
 | `lib/security.php`, `lib/http-security.php` | CSRF, paths, signatures, response policy, budgets. | APP_SECRET and rate-limit records. |

@@ -27,7 +27,7 @@ def request(url,body=None,auth=True):
   return status,typ,parsed,len(data)
  except Exception as error:return None,'',None,0
 for name,payload,expected in [
- ('initialize',{'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'BUBU-readonly-check','version':'2.3.6'}}},200),
+ ('initialize',{'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'BUBU-readonly-check','version':'2.3.7'}}},200),
  ('initialized',{'jsonrpc':'2.0','method':'notifications/initialized'},202),
  ('tools/list',{'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}},200),
  ('ping',{'jsonrpc':'2.0','id':3,'method':'ping'},200)]:

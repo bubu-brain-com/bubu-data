@@ -41,8 +41,9 @@ const {loadNodeRuntime, createNodeFsMountHandler} = require('@php-wasm/node');
   for (const [name,entry,tab,session] of cases) {
     const result = await php.run({code:`<?php $_SERVER['REQUEST_METHOD']='GET';$_SERVER['HTTP_HOST']='example.test';$_SERVER['HTTPS']='on';${setup} $_SESSION=[];${session}$_GET=['tab'=>'${tab}'];$_POST=[];include '/app/bubu-data/${entry}';`});
     assert.equal(result.errors,'', name);assert.equal(result.httpStatusCode,200,name);
-    const w=new Window({settings:{disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
-    w.document.write(result.text.replace(/<script[\s\S]*?<\/script>/g,''));
+    const w=new Window({settings:{enableJavaScriptEvaluation:false,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
+    w.document.write(result.text);
+    w.document.querySelectorAll('script').forEach(node=>node.remove());
     assert.equal(w.document.documentElement.lang,'en-US',name);
     const ids=[...w.document.querySelectorAll('[id]')].map(e=>e.id);
     assert.equal(new Set(ids).size,ids.length, name+' duplicate DOM IDs');

@@ -17,16 +17,13 @@ function fixture(options = {}) {
     const w = new Window({
         url: 'https://example.test/dashboard.php?tab=files',
         settings: {
+            enableJavaScriptEvaluation: false,
             disableCSSFileLoading: true,
             disableJavaScriptFileLoading: true,
         },
     });
-    w.document.write(
-        fs
-            .readFileSync('tests/rendered/files.html', 'utf8')
-            .replace(/<script[\s\S]*?<\/script>/g, '')
-            .replace(/<link[^>]+>/g, ''),
-    );
+    w.document.write(fs.readFileSync('tests/rendered/files.html', 'utf8'));
+    w.document.querySelectorAll('script, link').forEach(node => node.remove());
     Object.defineProperty(w, 'crypto', { value: crypto.webcrypto });
     w.HTMLElement.prototype.getClientRects = () => [{ width: 100, height: 44 }];
     const state = {

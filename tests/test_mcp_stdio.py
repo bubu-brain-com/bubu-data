@@ -78,7 +78,7 @@ class StdioTests(unittest.TestCase):
             tool(8, 'repo_list', {}), rpc(9, 'ping'),
         ])
         self.assertEqual([x['id'] for x in replies], list(range(1, 10)))
-        self.assertEqual(replies[0]['result']['serverInfo']['version'], '2.3.6')
+        self.assertEqual(replies[0]['result']['serverInfo']['version'], '2.3.7')
         self.assertEqual(len(replies[1]['result']['tools']), 49)
         decoded = lambda item: json.loads(item['result']['content'][0]['text'])
         saved = decoded(replies[3])

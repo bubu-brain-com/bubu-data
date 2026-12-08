@@ -14,7 +14,7 @@ Use the existing BUBU DATA MCP connection when available. Discover the actual to
 | Server URL | `https://data.example.invalid/mcp.php` |
 | Transport | Stateless Streamable HTTP; JSON-RPC 2.0 over POST |
 | Authentication | Client-managed OAuth or an authorized Bearer token |
-| Documented server | `bubu-data` version `2.3.6`; verify the deployed version |
+| Documented server | `bubu-data` version `2.3.7`; verify the deployed version |
 | Supported protocol versions | `2025-06-18`, `2025-03-26` |
 | Access boundary | Customer and agent folder assigned to the credential, subject to permissions |
 | Documentation baseline | Current source contracts; verify the live endpoint independently |
@@ -114,7 +114,7 @@ Use exact relative paths without a leading slash, `.`/`..` segments, or backslas
 
 Permissions: `can_read` permits listing/reading; `can_write` permits new files; `can_write` plus `can_manage` permits creating, moving and renaming folders and moving/renaming files. Copies require read plus write. Deletion requires `can_delete`; replacing existing files requires write plus delete. Existing agents default to `can_manage = 0` until explicitly updated in the dashboard. All checks remain within the assigned customer/root, including full-access profiles.
 
-No account or token-management tools are exposed. Version 2.3.6 provides 33 native `repo_*` tools and 16 file/folder tools, including signed upload session and finalization. They implement BUBU versioning over MCP; discover the actual deployed version before using them. Git transport is not provided. See the repository workflow below.
+No account or token-management tools are exposed. Version 2.3.7 provides 33 native `repo_*` tools and 16 file/folder tools, including signed upload session and finalization. They implement BUBU versioning over MCP; discover the actual deployed version before using them. Git transport is not provided. See the repository workflow below.
 
 ## List and download files
 
@@ -183,7 +183,7 @@ For diagnostics, retain only endpoint, timestamp, client/server versions, method
 
 ## Coding workflow
 
-1. Discover available tools (49 in 2.3.6), then call `files_stat` with `path: "/"` to inspect permissions.
+1. Discover available tools (49 in 2.3.7), then call `files_stat` with `path: "/"` to inspect permissions.
 2. List the assigned root and its immediate child folders.
 3. Create an authorized project structure with `folders_create` (`recursive: true` if needed).
 4. Read existing UTF-8 sources with `files_read_text`; create or explicitly replace code with `files_write_text`.
