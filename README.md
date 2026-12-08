@@ -4,6 +4,10 @@ BUBU DATA manages repositories and files for people and multiple AI agents. Each
 
 It runs as a PHP/SQLite application with a standalone MCP endpoint.
 
+![BUBU DATA browser UI with Files, Projects, Agents, Settings and Help navigation, scoped folders, and separate coding and review agent permissions](docs/agent-access.jpg)
+
+*Agent access in the browser: folder permissions and explicit project grants. Real application screenshot with synthetic demo data, prepared with AI assistance.*
+
 ## What you can do
 
 * Manage repository versions with branches, tags, private workspaces, change requests, reviews and protected merges.
@@ -27,6 +31,39 @@ Use PHP 8.3 with PDO SQLite, OpenSSL, fileinfo and mbstring. Enable cURL for upl
 4. Add `https://YOUR-HOST/mcp.php` to your MCP client. See the [standalone connection guide](docs/MCP-QUICKSTART.md).
 
 The browser workspace has five areas: **Files**, **Projects**, **Agents**, **Settings** and **Help**. Interface text, help and server messages are in English. Your own filenames and content retain their original language.
+
+### Connect your MCP client
+
+For **Cursor**, merge this into your user-level `~/.cursor/mcp.json` (on Windows: `%USERPROFILE%\.cursor\mcp.json`). Replace `YOUR-HOST` with your own installation. On a native PHP deployment, connect using the client's OAuth sign-in:
+
+```json
+{
+  "mcpServers": {
+    "bubu-data": {
+      "url": "https://YOUR-HOST/mcp.php"
+    }
+  }
+}
+```
+
+For a **Bearer token**, use this alternative. Set `BUBU_DATA_TOKEN` in the environment inherited by Cursor to the scoped agent token created under **Agents**, then restart the client. The JSON contains a variable reference, not the token:
+
+```json
+{
+  "mcpServers": {
+    "bubu-data": {
+      "url": "https://YOUR-HOST/mcp.php",
+      "headers": {
+        "Authorization": "Bearer ${env:BUBU_DATA_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+In **Claude Desktop**, add the same URL under **Customize → Connectors → Add custom connector**, then select OAuth or the protected API-key setting with **Authorization: Bearer**. Remote connectors are configured there, rather than by pasting Cursor's JSON into `claude_desktop_config.json`. Claude's remote connector requires a publicly reachable HTTPS endpoint on port 443; a private LAN endpoint needs a local client instead.
+
+Use only the permissions the agent needs. The optional restricted Node host supports Bearer authentication, not native OAuth. See [client setup and verification](docs/MCP-QUICKSTART.md#client-configuration-examples) for details and the client documentation.
 
 ## Technical reference
 
