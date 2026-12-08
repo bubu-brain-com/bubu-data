@@ -1,0 +1,16 @@
+**
+!bubu-data/
+!bubu-data/**
+!private/
+!private/config.example.php
+!runtime/
+!runtime/mcp-stdio.py
+!runtime/mcp-sandbox.php
+**/config.php
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.log
+**/*.key
+**/*.pem
+**/.env*

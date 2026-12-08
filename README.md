@@ -30,6 +30,8 @@ Use PHP 8.3 with PDO SQLite, OpenSSL, fileinfo and mbstring. Enable cURL for upl
 3. Activate the account, set up its authenticator, and create a scoped agent under **Agents**.
 4. Add `https://YOUR-HOST/mcp.php` to your MCP client. See the [standalone connection guide](docs/MCP-QUICKSTART.md).
 
+For directory inspection or trying MCP over stdio, an [optional disposable container](docs/GLAMA.md) starts a separate empty test instance. It does not use your existing DATA installation and does not retain data after exit.
+
 The browser workspace has five areas: **Files**, **Projects**, **Agents**, **Settings** and **Help**. Interface text, help and server messages are in English. Your own filenames and content retain their original language.
 
 ### Connect your MCP client
