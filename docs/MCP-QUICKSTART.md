@@ -10,6 +10,57 @@ Connect, inspect `initialize` and `tools/list`, and call `files_list` or `repo_l
 
 The optional restricted LAN host uses the same DATA endpoint with an authorized Bearer token. It does not expose the native OAuth discovery/authorization routes; see `../runtime/README.md`.
 
+## Client configuration examples
+
+### Cursor
+
+Merge the following into your user configuration at `~/.cursor/mcp.json` (`%USERPROFILE%\.cursor\mcp.json` on Windows). Keep any existing server entries. Replace `YOUR-HOST` with your installation's hostname and optional HTTPS port.
+
+On a native PHP deployment with OAuth discovery enabled:
+
+```json
+{
+  "mcpServers": {
+    "bubu-data": {
+      "url": "https://YOUR-HOST/mcp.php"
+    }
+  }
+}
+```
+
+Connect through the client's OAuth sign-in. The PHP deployment must expose the supplied OAuth discovery and authorization routes.
+
+For Bearer authentication, use this alternative:
+
+```json
+{
+  "mcpServers": {
+    "bubu-data": {
+      "url": "https://YOUR-HOST/mcp.php",
+      "headers": {
+        "Authorization": "Bearer ${env:BUBU_DATA_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Set `BUBU_DATA_TOKEN` privately in the environment inherited by the client to the scoped agent token generated under **Agents**. Restart the client after changing its environment. Do not replace the variable reference with a real token in shared JSON. Remote server entries do not support Cursor's `envFile`; use the inherited environment or OAuth.
+
+See the [Cursor MCP configuration reference](https://cursor.com/docs/context/mcp) for configuration locations, remote headers and environment interpolation.
+
+### Claude Desktop
+
+Remote MCP servers use **Customize → Connectors → Add custom connector**. Enter `https://YOUR-HOST/mcp.php`, select **OAuth** (automatic registration/DCR when offered) or **API key → Authorization: Bearer**, and complete the connection. In the Bearer setting, paste only the agent token; Claude adds the prefix.
+
+The remote connector connects from Anthropic's cloud, so the endpoint must be publicly reachable over HTTPS on port 443. A private LAN server is not reachable through that connector. The optional restricted local host also does not expose OAuth; use a local MCP client with Bearer support for that deployment.
+
+`claude_desktop_config.json` configures local command-based servers. The Cursor `url`/`headers` examples above are not a Claude Desktop JSON schema. The remote connector needs no local bridge package. See [Claude's remote connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+### Verify the connection
+
+After connecting, inspect `initialize` and `tools/list`; this source exposes 49 tools. Start with `files_list` or `repo_list`. A newly created agent can correctly see an empty list until its folder contains files or it receives explicit project grants. Use a disposable project for any write test.
+
 For files larger than 5 MiB, use files_upload_session and its chunks-v1 response: upload bounded 4 MiB parts with SHA-256, inspect status when resuming, then call files_upload_finalize. The maximum is 5 GiB. Never send a complete multi-gigabyte file as Base64 or one HTTP body. See [the resumable protocol](LARGE-FILES.md). files_read returns the usual scoped signed download URL; inline text and repository-object limits are separate.
 
 ## Optional BUBU Brain integration
