@@ -1,0 +1,24 @@
+const fs=require('fs'),assert=require('assert');
+(async()=>{const env=await require('./repository-harness.cjs')('file-api',872);const php=env.php;const results=[];try{await env.run(`db()->exec("INSERT INTO customers(id,email,activated,storage_limit,created) VALUES('qa-v21','file-api@example.test',1,5368709120,1)");$v=new Vault('qa-v21');$v->createFolder('/','Agent');`);
+async function call(name,post,status=200,logged=true){const payload=Buffer.from(JSON.stringify(post)).toString('base64');const r=await php.run({code:`<?php $_SERVER['REQUEST_METHOD']='POST';$_SERVER['HTTP_HOST']='example.test';require '/app/bubu-data/bootstrap.php';require '/app/bubu-data/lib/auth.php';Auth::startSession();$_SESSION=['csrf_token'=>'qa-csrf'${logged?",'customer_id'=>'qa-v21'":''}];$_POST=json_decode(base64_decode('${payload}'),true);include '/app/bubu-data/api.php';`});assert.equal(r.errors,'',name);assert.equal(r.httpStatusCode,status,name+': '+r.text);results.push({test:name,status:'pass'});return JSON.parse(r.text);}
+const base={csrf_token:'qa-csrf'};
+await call('API rejects invalid CSRF',{action:'create_folder'},403);
+await call('API rejects unauthenticated session',{...base,action:'create_folder'},401,false);
+await call('Create folder under selected parent',{...base,action:'create_folder',parent:'/Agent',folder_name:'API'});
+await call('Reject traversal folder name',{...base,action:'create_folder',parent:'/Agent',folder_name:'../bad'},400);
+const f=await call('Create code file from UI',{...base,action:'save_text',folder:'/Agent/API',new_name:'main.php',content:'<?php echo "inert";'});
+const fileId=f.file.id;let text=await call('Read code as text with hash',{...base,action:'read_text',file_id:fileId});assert(text.text.startsWith('<?php'));
+await call('Reject stale editor hash',{...base,action:'save_text',file_id:fileId,expected_hash:'outdated',content:'changed'},409);
+const save=await call('Save edited code',{...base,action:'save_text',file_id:fileId,expected_hash:text.hash,content:'updated code'});
+const id=save.file.id;
+await call('Copy file with conflict protection',{...base,action:'copy_file',file_id:id,new_name:'copy.php'});
+await call('Reject duplicate file copy',{...base,action:'copy_file',file_id:id,new_name:'copy.php'},400);
+await call('Rename file',{...base,action:'rename_file',file_id:id,new_name:'renamed.php'});
+await call('Move file',{...base,action:'move_file',file_id:id,target_folder:'/Agent'});
+await call('Move folder',{...base,action:'move_folder',source:'/Agent/API',destination:'/Agent/API-Moved'});
+const a=await call('Create full-access agent',{...base,action:'create_agent',agent_name:'API-Agent',agent_folder:'/Agent/API-Moved',can_read:'1',can_write:'1',can_manage:'1',can_delete:'1'});assert(a.agent.can_manage);
+await call('Block deleting an assigned agent root',{...base,action:'delete_folder',folder_path:'/Agent/API-Moved'},400);
+await call('Remove agent',{...base,action:'delete_agent',agent_id:a.agent.id});
+await call('Delete folder with contents',{...base,action:'delete_folder',folder_path:'/Agent/API-Moved'});
+await call('Delete moved file',{...base,action:'delete_file',file_id:id});
+fs.writeFileSync('qa-api-v21-results.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results));}finally{env.close();}})().catch(e=>{console.error(e);process.exit(1)});

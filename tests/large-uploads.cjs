@@ -1,0 +1,103 @@
+const fs = require('node:fs');
+const assert = require('node:assert');
+const harness = require('./repository-harness.cjs');
+
+(async () => {
+    const env = await harness('large-uploads', 997);
+    try {
+        const result = await env.run(`
+require '/app/bubu-data/lib/large-uploads.php';
+$tests=[];
+function verifyLarge($name,$condition){global $tests;if(!$condition)throw new Exception('FAIL '.$name);$tests[]=['test'=>$name,'status'=>'pass'];}
+function rejectLarge($name,$operation,$code){try{$operation();}catch(DomainException $e){verifyLarge($name,$e->getCode()===$code);return;}throw new Exception('NOT REJECTED '.$name);}
+function sendLarge($service,$id,$part,$bytes,$digest=null){$stream=fopen('php://temp','w+b');fwrite($stream,$bytes);rewind($stream);try{$service->put($id,$part,strlen($bytes),$digest??hash('sha256',$bytes),$stream);}finally{fclose($stream);}}
+$service=new LargeUploads('owner');$vault=new Vault('owner');$db=db();
+verifyLarge('64-bit logical sizes supported',PHP_INT_SIZE===8&&LargeUploads::MAX_SIZE===5368709120);
+$before=(int)$db->query('SELECT COUNT(*) FROM large_uploads')->fetchColumn();
+rejectLarge('Maximum plus one rejected before reservation',fn()=>$service->start('/Project','too-large.bin',5368709121,'application/octet-stream'),413);
+verifyLarge('Rejected size creates no session',(int)$db->query('SELECT COUNT(*) FROM large_uploads')->fetchColumn()===$before);
+rejectLarge('Relative folder traversal rejected',fn()=>$service->start('/Project','bad.bin',10,'application/octet-stream','../bad.bin'),400);
+$db->exec("UPDATE customers SET storage_limit=6291456 WHERE id='owner'");
+$upload=$service->start('/Project','large.bin',6291456,'application/octet-stream');$id=$upload['artifact_id'];
+verifyLarge('Active upload reserves its full logical size',$vault->getStorageUsed()===6291456);
+$recovered=$service->start('/Project','large.bin',6291456,'application/octet-stream');
+verifyLarge('Lost start acknowledgement recovers the same capability without extra quota',$recovered['artifact_id']===$id&&$recovered['upload_url']===$upload['upload_url']&&$vault->getStorageUsed()===6291456);
+rejectLarge('Changed size cannot take over an open destination',fn()=>$service->start('/Project','large.bin',6291455,'application/octet-stream'),409);
+rejectLarge('Changed MIME cannot take over an open destination',fn()=>$service->start('/Project','large.bin',6291456,'text/plain'),409);
+$otherActor=$db->query("SELECT * FROM agent_tokens WHERE name='Agent A'")->fetch();$otherActor['_credential_hash']=$otherActor['token_hash'];
+rejectLarge('Another actor cannot recover an owner capability',fn()=>(new LargeUploads('owner',$otherActor))->start('/Project','large.bin',6291456,'application/octet-stream'),409);
+rejectLarge('Other writes cannot consume reserved quota',fn()=>$vault->fmWrite('/Project/no-space.txt','x','test'),0);
+rejectLarge('Overlapping reservation cannot exceed quota',fn()=>$service->start('/Project','other.bin',1,'application/octet-stream'),507);
+rejectLarge('Incomplete completion publishes no file',fn()=>$service->complete($id),409);
+verifyLarge('No partial file is visible',$vault->fmFind('/Project','large.bin')===false);
+$a=str_repeat('A',4194304);$b=str_repeat('B',2097152);
+sendLarge($service,$id,0,$a);sendLarge($service,$id,0,$a);
+verifyLarge('Identical retry stores one part',count($service->status($id)['parts'])===1);
+$recovered=$service->start('/Project','large.bin',6291456,'application/octet-stream');
+verifyLarge('Recovered start retains acknowledged part hashes',count($recovered['parts'])===1&&$recovered['parts'][0]['sha256']===hash('sha256',$a));
+$partPath=FileObjects::part(FileObjects::directory('large-uploads','owner',substr($id,3)),0);unlink($partPath);
+verifyLarge('Status never acknowledges a missing physical part',count($service->status($id)['parts'])===0);
+sendLarge($service,$id,0,$a);
+verifyLarge('An identical retry repairs an interrupted part publication',count($service->status($id)['parts'])===1&&hash_file('sha256',$partPath)===hash('sha256',$a));
+rejectLarge('Conflicting retry preserves acknowledged part',fn()=>sendLarge($service,$id,0,str_repeat('C',4194304)),409);
+rejectLarge('Wrong chunk checksum rejected',fn()=>sendLarge($service,$id,1,$b,str_repeat('0',64)),409);
+rejectLarge('Wrong chunk length rejected',fn()=>sendLarge($service,$id,1,'short'),413);
+sendLarge($service,$id,1,$b);
+rejectLarge('Wrong whole-file checksum does not publish',fn()=>$service->complete($id,str_repeat('0',64)),409);
+$digest=hash('sha256',$a.$b);$done=$service->complete($id,$digest);$again=$service->complete($id,$digest);
+verifyLarge('Repeated completion receipt is idempotent',$done['file']['id']===$again['file']['id']&&$done['sha256']===$digest);
+verifyLarge('Reservation becomes committed size without double charging',$vault->getStorageUsed()===6291456);
+$file=$vault->getFile($done['file']['id']);
+verifyLarge('Large bytes are not retained in a SQLite blob',$file['bytes']===''&&strlen($file['object_key'])===32&&(int)$file['size']===6291456);
+$range='';foreach(FileObjects::pieces($file,4194294,20) as $piece)$range.=$piece;
+verifyLarge('Range across chunk boundary is byte-exact',$range===str_repeat('A',10).str_repeat('B',10));
+rejectLarge('Inline preview stays bounded',fn()=>FileObjects::bytes($file,1048576),413);
+rejectLarge('Published files cannot be cancelled',fn()=>$service->cancel($id),409);
+$db->exec("UPDATE customers SET storage_limit=5368709120 WHERE id='owner'");
+$copy=$vault->copyFile($file['id'],'/Project/copy.bin','test');
+verifyLarge('Copy preserves logical size and immutable object reference',$copy['size']===6291456&&$vault->getFile($copy['id'])['object_key']===$file['object_key']);
+$vault->deleteFile($file['id']);
+verifyLarge('Deleting original retains referenced copy',hash('sha256',FileObjects::bytes($vault->getFile($copy['id']),10485760))===$digest);
+$directory=FileObjects::directory('large-objects','owner',$file['object_key']);
+$readerLock=FileObjects::lock('owner',$file['object_key'],LOCK_SH);$lease=FileObjects::lease($file);FileObjects::unlock($readerLock);
+$vault->deleteFile($copy['id']);
+verifyLarge('An active host download retains unreferenced chunk data',is_dir($directory));
+$leasePath=DATA_DIR.'/large-leases/'.FileObjects::customerKey('owner').'-'.$file['object_key'].'-'.$lease.'.lease';
+touch($leasePath,time()-130);clearstatcache(true,$leasePath);FileObjects::collectExpiredLeases($db);
+verifyLarge('A crashed host lease expires and unreferenced data is removed',!is_dir($directory)&&!is_file($leasePath));
+$cancel=$service->start('/Project','cancel.bin',4194304,'application/octet-stream');sendLarge($service,$cancel['artifact_id'],0,$a);$cancelKey=substr($cancel['artifact_id'],3);$service->cancel($cancel['artifact_id']);
+verifyLarge('Cancellation releases reservation and partial chunks',$vault->getStorageUsed()===0&&!is_dir(FileObjects::directory('large-uploads','owner',$cancelKey)));
+$nested=$service->start('/Project','nested.bin',10,'application/octet-stream','nested/deeper/nested.bin');
+verifyLarge('Directory uploads retain validated relative folders',$vault->fmFolderExists('/Project/nested/deeper'));$service->cancel($nested['artifact_id']);
+$agent=$db->query("SELECT * FROM agent_tokens WHERE name='Agent A'")->fetch();$agent['_credential_hash']=$agent['token_hash'];
+$agentService=new LargeUploads('owner',$agent);$revoked=$agentService->start('/Project','revoked.bin',10,'application/octet-stream');
+$db->exec("UPDATE agent_tokens SET can_write=0 WHERE name='Agent A'");
+rejectLarge('Revocation invalidates existing upload capability',fn()=>$agentService->status($revoked['artifact_id']),403);
+$db->exec("UPDATE agent_tokens SET can_write=1 WHERE name='Agent A'");$agentService->cancel($revoked['artifact_id']);
+$expired=$service->start('/Project','expired.bin',4194304,'application/octet-stream');sendLarge($service,$expired['artifact_id'],0,$a);
+$q=$db->prepare('UPDATE large_uploads SET expires=? WHERE id=?');$q->execute([time()-1,$expired['artifact_id']]);$service->cleanup();
+verifyLarge('Expired upload cleanup releases its chunks and quota',$vault->getStorageUsed()===0&&!is_dir(FileObjects::directory('large-uploads','owner',substr($expired['artifact_id'],3))));
+$small=$service->start('/Project','small.bin',12,'application/octet-stream');sendLarge($service,$small['artifact_id'],0,'small bytes!');$smallDone=$service->complete($small['artifact_id']);
+$smallFile=$vault->getFile($smallDone['file']['id']);
+verifyLarge('Small chunk uploads retain bounded SQLite compatibility',$smallFile['bytes']==='small bytes!'&&empty($smallFile['object_key']));
+$vault->deleteFile($smallFile['id']);
+require '/app/bubu-data/lib/oauth-core.php';db_oauth_migrate($db);
+$oauthHash=Security::hash_token('synthetic-expiring-large-file-token');$oauthAgent=$db->query("SELECT id FROM agent_tokens WHERE name='Agent B'")->fetchColumn();
+$q=$db->prepare('INSERT INTO oauth_access_tokens(id,client_id,customer_id,token_hash,scope,expires,resource,family_id,agent_id) VALUES(?,?,?,?,?,?,?,?,?)');
+$q->execute(['large-qa-token','synthetic-client','owner',$oauthHash,'mcp',time()+600,oauth_resource(),'large-qa-family',$oauthAgent]);
+$oauthService=new LargeUploads('owner',agent_for_credential($db,$oauthHash));$oauthUpload=$oauthService->start('/Project','oauth.bin',3,'application/octet-stream');
+sendLarge($oauthService,$oauthUpload['artifact_id'],0,'abc');$oauthDone=$oauthService->complete($oauthUpload['artifact_id']);
+verifyLarge('Expiring OAuth identity works through transactional start and completion',$oauthDone['sha256']===hash('sha256','abc'));
+$db->exec("UPDATE oauth_access_tokens SET expires=1 WHERE id='large-qa-token'");
+rejectLarge('OAuth expiration revokes an issued capability',fn()=>$oauthService->status($oauthUpload['artifact_id']),403);
+$vault->deleteFile($oauthDone['file']['id']);
+echo json_encode($tests);
+`);
+        const tests = JSON.parse(result.text);
+        assert(tests.length >= 20);
+        fs.writeFileSync('qa-large-uploads-results.json', JSON.stringify(tests, null, 2));
+        console.log(JSON.stringify({ passes: tests.length, scope: 'Chunk storage, quota, recovery, authorization and exact data semantics; native HTTP acceptance is separate' }));
+    } finally {
+        env.close();
+    }
+})().catch(error => { console.error(error.stack); process.exit(1); });

@@ -1,0 +1,69 @@
+# BUBU DATA
+
+BUBU DATA manages repositories and files for people and multiple AI agents. Each agent can have separate repository permissions and its own workspace. Use the browser interface or MCP to work with branches, versions, reviews and protected merges.
+
+It runs as a PHP/SQLite application with a standalone MCP endpoint.
+
+## What you can do
+
+* Manage repository versions with branches, tags, private workspaces, change requests, reviews and protected merges.
+* Set each agent's repository rights separately: read, edit, save versions, manage branches and tags, merge, or manage the repository.
+* Scope an agent's file access to an assigned folder and explicit file permissions.
+* Upload files and folders, search your collection, edit UTF-8 text, and download selections as ZIP or TAR.
+* Connect compatible MCP clients using OAuth or a protected Bearer token.
+* Export project history in Git fast-import format and review account activity as CSV.
+
+Files may contain documents, images, audio, video, archives or source code. Stored code is treated as data. The optional [Brain adapter](adapter/README.md) provides a small PNG/MP4/text workflow; the main file store supports other file types too.
+
+## Get started
+
+Use PHP 8.3 with PDO SQLite, OpenSSL, fileinfo and mbstring. Enable cURL for uploads fetched from a URL. Sodium is recommended for repository encryption. The PHP application needs no Node.js runtime or database server.
+
+1. Follow [installation](docs/INSTALLATION.md), with `bubu-data/` as the web document root and `private/` outside it.
+2. Open `/admin.php`, complete administrator verification and create an account.
+3. Activate the account, set up its authenticator, and create a scoped agent under **Agents**.
+4. Add `https://YOUR-HOST/mcp.php` to your MCP client. See the [standalone connection guide](docs/MCP-QUICKSTART.md).
+
+The browser workspace has five areas: **Files**, **Projects**, **Agents**, **Settings** and **Help**. Interface text, help and server messages are in English. Your own filenames and content retain their original language.
+
+## Technical reference
+
+See the [technical functional specification](docs/TECHNICAL-FUNCTIONAL-SPECIFICATION.md) for all 49 MCP tools, browser and administration functions, permissions, dependencies, storage behavior and limits.
+
+## Project workflow
+
+Create a project with an assigned source folder. Import files explicitly, create a working branch, and open your own workspace. Stage edits, save a version and open a change request. Reviews refer to exact source and target versions; changed versions require renewed review. See [projects and Git export](docs/REPOSITORIES.md).
+
+A protected branch prevents direct edits. Set **Required independent approvals** to at least one when you also require another identity to approve a merge. A zero value means no independent approval is required.
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `bubu-data/` | PHP application and browser interface; the web document root |
+| `private/config.example.php` | Environment-backed installation template |
+| `docs/` | Installation, operation, MCP and testing guides |
+| `skills/` | Optional instructions for MCP clients |
+| `adapter/` | Optional Python integration with BUBU Brain |
+| `runtime/` | Optional restricted local PHP/WASM host and macOS startup template |
+| `tests/` | Isolated development checks |
+| `tools/check_mcp.py` | Read-only check of an explicitly selected MCP endpoint |
+| `tools/maintain.php` | CLI cleanup of expired uploads and queued deleted-account storage |
+
+## Storage and deployment
+
+Vault files can be up to 5 GiB through resumable 4 MiB chunks on a 64-bit runtime. Ordinary multipart and inline/Base64 uploads and project objects retain a separate 5 MiB limit. Text previews remain limited to 1 MiB. Large-file downloads stream with HEAD and single-range support. See [large files](docs/LARGE-FILES.md) for storage, quota and hosting requirements.
+
+Small Vault files and legacy temporary uploads are stored in SQLite; large Vault files and resumable chunks use private filesystem objects. These file bodies are not encrypted at rest by the application. Project file objects and authenticator secrets use server-side encryption. Protect the database, backups, sessions and keys; this does not provide end-to-end encryption against the server operator. See [security](SECURITY.md) and [operation](docs/OPERATIONS.md).
+
+Git fast-import export is available. Git clone/push and automatic synchronization between Vault files and project versions are not implemented.
+
+## Contribute
+
+Focused bug reports, documentation fixes and small improvements are welcome. Read [contributing](CONTRIBUTING.md) and [testing](docs/TESTING.md). Report sensitive security issues privately using the process in [SECURITY.md](SECURITY.md).
+
+The bundled QR generator retains its upstream license in [third-party notices](THIRD-PARTY-NOTICES.md). Separately installed runtime and development dependencies keep their own licenses.
+
+## License
+
+[MIT](LICENSE). You may use, modify and redistribute the code, including commercially, while retaining the copyright and license notice. Third-party notices are listed separately in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

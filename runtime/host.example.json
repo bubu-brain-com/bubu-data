@@ -1,0 +1,11 @@
+{
+  "lanHost": "192.0.2.10",
+  "lanPort": 19445,
+  "localPort": 19446,
+  "allowedPeers": [
+    "192.0.2.10",
+    "192.0.2.20"
+  ],
+  "tlsKey": "/path/to/private/server.key",
+  "tlsCertificate": "/path/to/private/server.crt"
+}

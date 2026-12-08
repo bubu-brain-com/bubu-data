@@ -1,0 +1,34 @@
+const fs=require('fs'),assert=require('assert'),harness=require('./repository-harness.cjs');
+(async()=>{
+ const env=await harness('file-contracts',994),results=[];let id=0;
+ async function rpc(name,args){const r=await env.php.run({scriptPath:'/app/bubu-data/mcp.php',relativeUri:'/mcp.php',method:'POST',protocol:'https',headers:{Host:'example.test','Content-Type':'application/json',Authorization:'Bearer synthetic-contract-only'},body:Buffer.from(JSON.stringify({jsonrpc:'2.0',id:++id,method:name==='@list'?'tools/list':'tools/call',params:name==='@list'?{}:{name,arguments:args}})),$_SERVER:{HTTPS:'on',REMOTE_ADDR:'127.0.0.93'},usePrimaryPhp:true});assert.equal(r.errors,'');return JSON.parse(r.text);}
+ async function check(test,fn){await fn();results.push({test,status:'pass'});}
+ function result(r){assert(!r.error&&!r.result?.isError,JSON.stringify(r));return JSON.parse(r.result.content[0].text);}
+ async function state(){return JSON.parse((await env.run(`$v=new Vault('owner');echo json_encode(['upload'=>$v->fmFind('/Project','upload.txt')['bytes'],'text'=>$v->fmFind('/Project','text.txt')['bytes'],'folder'=>$v->fmFolderExists('/Project/kept'),'file'=>(bool)$v->fmFind('/Project/kept','keep.txt')]);`)).text);}
+ try{
+ await env.run(`db()->prepare('UPDATE agent_tokens SET token_hash=? WHERE name=?')->execute([Security::hash_token('synthetic-contract-only'),'Agent A']);$v=new Vault('owner');$v->fmWrite('/Project/upload.txt','ORIGINAL','synthetic');$v->fmWrite('/Project/text.txt','ORIGINAL','synthetic');$v->createFolder('/Project','kept');$v->fmWrite('/Project/kept/keep.txt','KEEP','synthetic');`);
+ const tools=(await rpc('@list')).result.tools;assert.equal(tools.length,49);
+ for(const name of ['files_upload','files_write_text','folders_delete']){
+  for(const bad of ['false',0,[],null]){
+   await check(`${name} rejects ${JSON.stringify(bad)} boolean without mutation`,async()=>{const before=await state();const args=name==='files_upload'?{name:'upload.txt',bytes:Buffer.from('REPLACED').toString('base64'),overwrite:bad}:name==='files_write_text'?{path:'text.txt',content:'REPLACED',overwrite:bad}:{path:'kept',recursive:bad};const r=await rpc(name,args);assert.equal(r.error?.code,-32602);assert.deepEqual(await state(),before);});
+  }
+ }
+ for(const t of tools.filter(t=>!t.name.startsWith('repo_'))){await check(`${t.name} rejects unknown arguments`,async()=>{const r=await rpc(t.name,{unexpected:true});assert.equal(r.error?.code,-32602);});}
+ await check('Boolean false preserves existing file and nonempty folder',async()=>{for(const [name,args] of [['files_upload',{name:'upload.txt',bytes:Buffer.from('REPLACED').toString('base64'),overwrite:false}],['files_write_text',{path:'text.txt',content:'REPLACED',overwrite:false}],['folders_delete',{path:'kept',recursive:false}]]){const before=await state();const r=await rpc(name,args);assert(r.error||r.result?.isError);assert.deepEqual(await state(),before);}});
+ await check('Explicit true allows intended replacement and recursive delete',async()=>{result(await rpc('files_upload',{name:'upload.txt',bytes:Buffer.from('REPLACED').toString('base64'),overwrite:true}));result(await rpc('files_write_text',{path:'text.txt',content:'REPLACED',overwrite:true}));result(await rpc('folders_delete',{path:'kept',recursive:true}));assert.deepEqual(await state(),{upload:'REPLACED',text:'REPLACED',folder:false,file:false});});
+ await check('MCP folders_create succeeds in assigned root',async()=>{result(await rpc('folders_create',{path:'rpc-positive'}));});
+ await check('MCP folders_move renames the created folder',async()=>{result(await rpc('folders_move',{path:'rpc-positive',destination:'rpc-renamed'}));});
+ await check('MCP files_upload writes a nested file',async()=>{result(await rpc('files_upload',{name:'rpc-renamed/content.txt',bytes:Buffer.from('EXACT RPC BYTES').toString('base64')}));});
+ await check('MCP files_stat returns the exact stored hash',async()=>{const r=result(await rpc('files_stat',{path:'rpc-renamed/content.txt'}));assert(JSON.stringify(r).includes(require('crypto').createHash('sha256').update('EXACT RPC BYTES').digest('hex')));});
+ await check('MCP files_read_text returns exact UTF-8 bytes',async()=>{assert.equal(result(await rpc('files_read_text',{path:'rpc-renamed/content.txt'})).text,'EXACT RPC BYTES');});
+ await check('MCP files_read issues an exact-file signed download',async()=>{const r=result(await rpc('files_read',{path:'rpc-renamed/content.txt'}));assert(r.url.includes('/download.php?t='));assert.equal(r.size,15);});
+ await check('MCP files_list includes the created nested file',async()=>{assert(JSON.stringify(result(await rpc('files_list',{folder:'rpc-renamed'}))).includes('content.txt'));});
+ await check('MCP folders_list includes the renamed folder',async()=>{assert(JSON.stringify(result(await rpc('folders_list',{}))).includes('rpc-renamed'));});
+ await check('MCP files_copy preserves the source and copies bytes',async()=>{result(await rpc('files_copy',{path:'rpc-renamed/content.txt',destination:'rpc-renamed/copy.txt'}));assert.equal(result(await rpc('files_read_text',{path:'rpc-renamed/copy.txt'})).text,'EXACT RPC BYTES');});
+ await check('MCP files_move moves the copied file',async()=>{result(await rpc('files_move',{path:'rpc-renamed/copy.txt',destination:'rpc-renamed/moved.txt'}));assert.equal(result(await rpc('files_read_text',{path:'rpc-renamed/moved.txt'})).text,'EXACT RPC BYTES');});
+ await check('MCP files_delete removes exactly the moved file',async()=>{result(await rpc('files_delete',{path:'rpc-renamed/moved.txt'}));assert((await rpc('files_read_text',{path:'rpc-renamed/moved.txt'})).result.isError);assert.equal(result(await rpc('files_read_text',{path:'rpc-renamed/content.txt'})).text,'EXACT RPC BYTES');});
+ await check('MCP folders_delete removes the exact created subtree',async()=>{result(await rpc('folders_delete',{path:'rpc-renamed',recursive:true}));assert(!JSON.stringify(result(await rpc('folders_list',{}))).includes('rpc-renamed'));});
+ await check('Scalar API guard rejects an array folder name with 400',async()=>{const r=await env.php.run({code:`<?php $_SERVER['REQUEST_METHOD']='POST';$_SERVER['HTTP_HOST']='example.test';require '/app/bubu-data/bootstrap.php';require '/app/bubu-data/lib/auth.php';Auth::startSession();$_SESSION=['customer_id'=>'owner','csrf_token'=>'synthetic'];$_POST=['csrf_token'=>'synthetic','action'=>'create_folder','folder_name'=>[]];include '/app/bubu-data/api.php';`});assert.equal(r.httpStatusCode,400);assert.equal(r.errors,'');assert(JSON.parse(r.text).error.includes('Invalid form field'));});
+ fs.writeFileSync('qa-file-contracts-results.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results));
+ }finally{env.close();}
+})().catch(error=>{console.error(error.stack);process.exit(1);});

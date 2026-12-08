@@ -1,0 +1,26 @@
+# Metadata routes must reach PHP before Accept-based variant negotiation.
+<IfModule mod_negotiation.c>
+    Options -MultiViews
+</IfModule>
+
+# .well-known/.htaccess — RFC 8414 + RFC 9728 endpoints without a .php extension
+#
+# OAuth discovery requests:
+#   /.well-known/oauth-protected-resource/mcp.php  (RFC 9728, path-scoped)
+#   /.well-known/oauth-protected-resource          (RFC 9728, root)
+#   /.well-known/oauth-authorization-server        (RFC 8414)
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # RFC 9728 — path-scoped: /mcp.php
+    RewriteRule ^oauth-protected-resource/mcp\.php$ oauth-protected-resource.php [L]
+
+    # RFC 9728 — root
+    RewriteRule ^oauth-protected-resource$ oauth-protected-resource.php [L]
+
+    # RFC 8414 — authorization server metadata
+    RewriteRule ^oauth-authorization-server$ oauth-authorization-server.php [L]
+</IfModule>
+
+# Extensionless discovery routes require mod_rewrite; DirectoryIndex cannot map them.

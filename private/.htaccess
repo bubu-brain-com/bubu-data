@@ -1,0 +1,2 @@
+# Defense in depth only: private/ must remain outside every public DocumentRoot.
+Require all denied

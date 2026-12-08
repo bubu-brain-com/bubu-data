@@ -1,0 +1,4 @@
+interface:
+  display_name: "BUBU DATA MCP"
+  short_description: "Manage scoped files and versioned projects through MCP"
+  default_prompt: "Use $bubu-data-mcp to work with files, branches and commits in the authorized project."
