@@ -13,7 +13,9 @@ It runs as a PHP/SQLite application with a standalone MCP endpoint.
 * Connect compatible MCP clients using OAuth or a protected Bearer token.
 * Export project history in Git fast-import format and review account activity as CSV.
 
-Files may contain documents, images, audio, video, archives or source code. Stored code is treated as data. The optional [Brain adapter](adapter/README.md) provides a small PNG/MP4/text workflow; the main file store supports other file types too.
+Files may contain documents, images, audio, video, archives or source code. Stored code is treated as data.
+
+The [Brain adapter](adapter/README.md) is an optional test example for trying the connection between your BUBU DATA and BUBU Brain installations. It saves one PNG image, one MP4 video and one UTF-8 text file as a version in DATA, then records a reference to that version and an existing source entry in Brain. The example's README explains the setup and how to run it. BUBU DATA works without this example and without Brain.
 
 ## Get started
 
@@ -44,7 +46,7 @@ A protected branch prevents direct edits. Set **Required independent approvals**
 | `private/config.example.php` | Environment-backed installation template |
 | `docs/` | Installation, operation, MCP and testing guides |
 | `skills/` | Optional instructions for MCP clients |
-| `adapter/` | Optional Python integration with BUBU Brain |
+| `adapter/` | Optional Python test example for trying the DATA/Brain connection |
 | `runtime/` | Optional restricted local PHP/WASM host and macOS startup template |
 | `tests/` | Isolated development checks |
 | `tools/check_mcp.py` | Read-only check of an explicitly selected MCP endpoint |
