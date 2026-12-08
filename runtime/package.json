@@ -2,7 +2,7 @@
   "name": "bubu-data-local-host",
   "private": true,
   "dependencies": {
-    "@php-wasm/node": "3.1.58",
+    "@php-wasm/node": "3.1.67",
     "@php-wasm/universal": "3.1.58"
   },
   "engines": {
