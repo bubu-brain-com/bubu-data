@@ -1,13 +1,13 @@
 const fs=require('fs'),assert=require('assert'),harness=require('./repository-harness.cjs');
 (async()=>{
- const env=await harness('file-contracts',994),results=[];let id=0;
- async function rpc(name,args){const r=await env.php.run({scriptPath:'/app/bubu-data/mcp.php',relativeUri:'/mcp.php',method:'POST',protocol:'https',headers:{Host:'example.test','Content-Type':'application/json',Authorization:'Bearer synthetic-contract-only'},body:Buffer.from(JSON.stringify({jsonrpc:'2.0',id:++id,method:name==='@list'?'tools/list':'tools/call',params:name==='@list'?{}:{name,arguments:args}})),$_SERVER:{HTTPS:'on',REMOTE_ADDR:'127.0.0.93'},usePrimaryPhp:true});assert.equal(r.errors,'');return JSON.parse(r.text);}
+ const env=await harness('file-contracts',994),results=[];let id=0,checkContract;const names=new Map();
+ async function rpc(name,args){const r=await env.php.run({scriptPath:'/app/bubu-data/mcp.php',relativeUri:'/mcp.php',method:'POST',protocol:'https',headers:{Host:'example.test','Content-Type':'application/json',Authorization:'Bearer synthetic-contract-only'},body:Buffer.from(JSON.stringify({jsonrpc:'2.0',id:++id,method:name==='@list'?'tools/list':'tools/call',params:name==='@list'?{}:{name,arguments:args}})),$_SERVER:{HTTPS:'on',REMOTE_ADDR:'127.0.0.93'},usePrimaryPhp:true});assert.equal(r.errors,'');const response=JSON.parse(r.text);names.set(response.id,name);return response;}
  async function check(test,fn){await fn();results.push({test,status:'pass'});}
- function result(r){assert(!r.error&&!r.result?.isError,JSON.stringify(r));return JSON.parse(r.result.content[0].text);}
+ function result(r){assert(!r.error&&!r.result?.isError,JSON.stringify(r));checkContract(names.get(r.id),r.result);return JSON.parse(r.result.content[0].text);}
  async function state(){return JSON.parse((await env.run(`$v=new Vault('owner');echo json_encode(['upload'=>$v->fmFind('/Project','upload.txt')['bytes'],'text'=>$v->fmFind('/Project','text.txt')['bytes'],'folder'=>$v->fmFolderExists('/Project/kept'),'file'=>(bool)$v->fmFind('/Project/kept','keep.txt')]);`)).text);}
  try{
  await env.run(`db()->prepare('UPDATE agent_tokens SET token_hash=? WHERE name=?')->execute([Security::hash_token('synthetic-contract-only'),'Agent A']);$v=new Vault('owner');$v->fmWrite('/Project/upload.txt','ORIGINAL','synthetic');$v->fmWrite('/Project/text.txt','ORIGINAL','synthetic');$v->createFolder('/Project','kept');$v->fmWrite('/Project/kept/keep.txt','KEEP','synthetic');`);
- const tools=(await rpc('@list')).result.tools;assert.equal(tools.length,49);
+ const tools=(await rpc('@list')).result.tools;assert.equal(tools.length,49);checkContract=require('./mcp-contracts.cjs')(tools);
  for(const name of ['files_upload','files_write_text','folders_delete']){
   for(const bad of ['false',0,[],null]){
    await check(`${name} rejects ${JSON.stringify(bad)} boolean without mutation`,async()=>{const before=await state();const args=name==='files_upload'?{name:'upload.txt',bytes:Buffer.from('REPLACED').toString('base64'),overwrite:bad}:name==='files_write_text'?{path:'text.txt',content:'REPLACED',overwrite:bad}:{path:'kept',recursive:bad};const r=await rpc(name,args);assert.equal(r.error?.code,-32602);assert.deepEqual(await state(),before);});

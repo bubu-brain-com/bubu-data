@@ -1,0 +1,94 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=1536
+      BUBU_PHP_BINARY: /usr/bin/php
+      BUBU_PHP_CGI: /usr/bin/php-cgi
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            tests/package-lock.json
+            runtime/package-lock.json
+      - name: Install native PHP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends php8.3-cli php8.3-cgi php8.3-sqlite3 php8.3-mbstring php8.3-curl
+      - name: Install locked test dependencies
+        run: npm ci --prefix tests --ignore-scripts
+      - name: Audit locked dependencies
+        run: |
+          npm audit --prefix tests --package-lock-only
+          npm audit --prefix runtime --package-lock-only
+      - name: PHP syntax
+        run: find bubu-data private tools runtime -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Application and MCP contracts
+        run: npm test --prefix tests
+      - name: Native CGI uploads and verified HTTPS import
+        run: python3 tests/native-php.py
+      - name: Isolated stdio transport
+        run: python3 tests/test_mcp_stdio.py -v
+      - name: Brain adapter example
+        run: python3 -m unittest discover -s adapter -p 'test_*.py' -v
+
+  code-scanning:
+    needs: tests
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL for JavaScript and Python
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: javascript-typescript,python
+          build-mode: none
+      - name: Install PHP-capable scanner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/pip" install --disable-pip-version-check -r tools/requirements.txt
+      - name: Scan PHP, JavaScript and Python
+        run: >-
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan
+          --config=p/php --config=p/javascript --config=p/python
+          --metrics=off --disable-version-check --jobs=1 --timeout=10 --max-memory=768
+          --sarif --output=semgrep.sarif --error
+          bubu-data runtime adapter tools
+      - name: Upload Semgrep results
+        if: ${{ always() && !cancelled() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+      - name: Analyze JavaScript and Python
+        if: ${{ always() && !cancelled() }}
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          category: codeql

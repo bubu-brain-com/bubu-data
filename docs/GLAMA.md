@@ -19,6 +19,8 @@ Do not publish ports or mount your real `private/` directory. All data is tempor
 
 Without Docker, an existing PHP CLI and PHP CGI 8.3+ installation with PDO SQLite, OpenSSL, fileinfo, mbstring, Sodium and cURL can run `python3 runtime/mcp-stdio.py`. `BUBU_PHP_BINARY` and `BUBU_PHP_CGI` can select those executables. Both must load the same required extensions and trusted CA configuration. No real DATA credentials are needed.
 
+The temporary storage and 64 MiB quota are choices made for this optional example, not requirements imposed by Glama or limits on a normal DATA installation. Publishing the source or a Glama listing does not provide a hosted DATA service: each user operates their own installation.
+
 This is a single-agent test instance, not a persistent browser deployment. Browser login, OAuth authorization and URLs returned for signed HTTP uploads/downloads require a real HTTPS installation and are not served by this stdio container. Use inline text/Base64 operations for files in this example. The underlying server's 49-tool catalogue remains available; individual operations retain their permission and workflow requirements.
 
 Run the separate native integration check with `python3 tests/test_mcp_stdio.py -v`. It exercises actual tool discovery, UTF-8 write/readback and conflict protection, repository creation, isolation after restart, denial without valid credentials, HTTPS enforcement, malformed/oversized frames, EOF cleanup and termination/reaping of a timed-out child. Missing PHP executables produce an explicit skip, not a pass. These checks do not replace a Docker image build or a Glama build test.

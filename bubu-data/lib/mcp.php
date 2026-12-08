@@ -11,6 +11,7 @@ require_once __DIR__ . '/vault.php';
 require_once __DIR__ . '/audit.php';
 require_once __DIR__ . '/repository.php';
 require_once __DIR__ . '/repository-tools.php';
+require_once __DIR__ . '/mcp-tool-metadata.php';
 
 class MCPHandler
 {
@@ -382,7 +383,7 @@ class MCPHandler
      */
     private function toolSchemas(): array
     {
-        return array_merge(RepositoryTools::schemas(true), $this->fileManagementTools(), [
+        $tools = array_merge(RepositoryTools::schemas(true), $this->fileManagementTools(), [
             [
                 'name' => 'files_list',
                 'description' => 'List all files in the agent\'s assigned folder.',
@@ -506,6 +507,7 @@ class MCPHandler
                 ],
             ],
         ]);
+        return array_map([MCPToolMetadata::class, 'decorate'], $tools);
     }
 
     private function handleToolsList($id): void
@@ -1046,7 +1048,11 @@ class MCPHandler
     private static function textResult(mixed $data, int $flags = 0, bool $isError = false): array
     {
         $result = ['content' => [['type' => 'text', 'text' => json_encode($data, $flags)]]];
-        if ($isError) $result['isError'] = true;
+        if ($isError) {
+            $result['isError'] = true;
+        } else {
+            $result['structuredContent'] = (object) $data;
+        }
         return $result;
     }
 

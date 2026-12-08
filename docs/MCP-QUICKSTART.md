@@ -63,6 +63,27 @@ After connecting, inspect `initialize` and `tools/list`; this source exposes 49 
 
 For files larger than 5 MiB, use files_upload_session and its chunks-v1 response: upload bounded 4 MiB parts with SHA-256, inspect status when resuming, then call files_upload_finalize. The maximum is 5 GiB. Never send a complete multi-gigabyte file as Base64 or one HTTP body. See [the resumable protocol](LARGE-FILES.md). files_read returns the usual scoped signed download URL; inline text and repository-object limits are separate.
 
+## Choose Vault or repository operations
+
+Vault files and versioned repository files are separate stores. A matching path does not keep them synchronized.
+
+| Task | Operations | Result and permission boundary |
+| --- | --- | --- |
+| Browse or edit ordinary files | `folders_*`, `files_list`, `files_stat`, `files_read_text`, `files_write_text`, `files_move`, `files_delete` | Paths are relative to the agent's assigned Vault folder. Each operation checks its Vault rights. Replacing an existing file needs explicit overwrite and delete permission; `expected_hash` protects text replacements against stale reads. |
+| Transfer file bytes | `files_upload`, `files_upload_url`, `files_upload_session`, `files_upload_finalize`, `files_read` | Inline Base64, public HTTPS import, or signed transfer URLs. Signed URLs require the installation's HTTP file routes; a URL response alone does not transfer bytes. |
+| Browse immutable history | `repo_list`, `repo_branches`, `repo_files`, `repo_read_file`, `repo_log`, `repo_diff` | Use native repository IDs and explicit repository grants. For revision reads, select at most one workspace, commit or branch; omission selects main. These are not GitHub operations. |
+| Stage and commit a change | `repo_checkout`, `repo_status`, `repo_apply_changes`, `repo_commit` | A workspace belongs to its creating identity. Stage with the exact workspace version; commit with that version and the current branch head. Protected branches reject direct commits. |
+| Review and merge | `repo_request_create`, `repo_request_get`, `repo_review`, `repo_merge_preview`, `repo_merge` | Reviews refer to exact pinned heads. The author's approval does not count toward required independent approvals. Previewing a merge does not approve it. |
+| Copy Vault files into history | `repo_import_vault` | Explicitly copies the scoped Vault files into an own workspace. Existing destination paths reject the import. Commit separately; later Vault edits do not update history automatically. |
+
+`repo_grants`, `repo_grant` and `repo_delete` describe shared owner-API operations. They remain unavailable to MCP agent tokens, even if an agent has repository manage permission. The account owner uses the browser or owner API for those actions. Other repository rights do not follow automatically from Vault read/write access.
+
+Use the live `tools/list` catalogue for every operation's parameters, limits, alternatives and returned fields. All tools include `outputSchema` and behavior annotations. Successful calls return the same JSON object in `structuredContent` and in the existing JSON text content; clients may keep reading either representation. Tool failures use `isError=true` and do not claim a successful structured result. Authentication, invalid JSON-RPC requests and transport errors may fail before tool execution.
+
+Annotations are descriptive hints for clients, not permissions or approval decisions. The server still enforces access control, quotas, branch protection and review policy. `readOnlyHint` identifies reads; `destructiveHint` marks operations that can replace, remove or change existing state. Write operations conservatively advertise no idempotency guarantee. Only `files_upload_url` contacts an external resource during the tool call.
+
+After a conflict, read fresh status before deciding how to reconcile. After an interrupted write, inspect the resulting workspace, branch or upload before retrying: loss of an acknowledgement does not prove that the write failed. The optional [stdio test instance](GLAMA.md) has disposable state and is separate from a persistent HTTPS installation.
+
 ## Optional BUBU Brain integration
 
 To link a prepared PNG/MP4/text change to an original Brain record, use the separate `../adapter/` workflow. Its credentials come from named environment variables and its real plan/journal stay private. It writes one verified DATA commit and one Brain receipt; review/merge remains separate. It does not start with the DATA server or make Brain a dependency of DATA. The exact plan fields and retry behavior are documented in `../adapter/README.md` and demonstrated with synthetic values in `../adapter/test_showcase.py`.

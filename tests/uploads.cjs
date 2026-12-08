@@ -4,9 +4,11 @@ const fs=require('fs'),assert=require('assert'),crypto=require('crypto'),harness
  const pass=async(name,fn)=>{try{await fn();results.push({test:name,status:'pass'});}catch(e){results.push({test:name,status:'fail',error:e.message});}};
  const init=await env.run(`$v=new Vault('owner');$v->createFolder('/Project','nested');$write=$v->createAgent('Write only','/Project',false,true,false);$db=db();$s=$db->prepare('UPDATE agent_tokens SET token_hash=? WHERE name=?');$s->execute([Security::hash_token('qa-upload-a'),'Agent A']);$s->execute([Security::hash_token('qa-upload-b'),'Agent B']);$s->execute([Security::hash_token('qa-upload-write'),'Write only']);echo json_encode($write);`);
  const write=JSON.parse(init.text);let seq=0;
+ const list=await env.php.run({scriptPath:'/app/bubu-data/mcp.php',method:'POST',protocol:'https',headers:{Host:'example.test','Content-Type':'application/json',Authorization:'Bearer qa-upload-a'},body:Buffer.from(JSON.stringify({jsonrpc:'2.0',id:0,method:'tools/list'})),$_SERVER:{HTTPS:'on',REMOTE_ADDR:'127.0.0.98'},usePrimaryPhp:true});
+ const checkContract=require('./mcp-contracts.cjs')(JSON.parse(list.text).result.tools);
  async function rpc(tool,args,token='qa-upload-a'){
   const r=await env.php.run({scriptPath:'/app/bubu-data/mcp.php',relativeUri:'/mcp.php',method:'POST',protocol:'https',headers:{Host:'example.test','Content-Type':'application/json',Authorization:'Bearer '+token},body:Buffer.from(JSON.stringify({jsonrpc:'2.0',id:++seq,method:'tools/call',params:{name:tool,arguments:args}})),$_SERVER:{HTTPS:'on',REMOTE_ADDR:'127.0.0.98'},usePrimaryPhp:true});
-  return {r,json:JSON.parse(r.text)};
+  const json=JSON.parse(r.text);if(json.result)checkContract(tool,json.result);return {r,json};
  }
  function data(x){assert.equal(x.r.httpStatusCode,200,x.r.text);assert(!x.json.error&&!x.json.result?.isError,x.r.text);return JSON.parse(x.json.result.content[0].text);}
  async function session(name,bytes,token){return data(await rpc('files_upload_session',{name,size:bytes.length,mime:'application/octet-stream'},token));}

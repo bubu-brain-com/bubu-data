@@ -182,9 +182,7 @@ $csrfToken = Security::csrf_token();
         </div>
 
 <?php if ($message): ?>
-        <div role="status" class="alert alert-success message-lines"><?= Security::e(
-            $message,
-        ) ?></div>
+        <div role="status" class="alert alert-success message-lines"><?= htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
 <?php endif; ?>
 <?php if ($error): ?>
         <div role="alert" class="alert alert-error"><?= Security::e($error) ?></div>

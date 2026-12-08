@@ -7,7 +7,7 @@
     "npm": ">=11.16.0"
   },
   "scripts": {
-    "test": "cd .. && node tests/installation.cjs && node tests/syntax.cjs && node tests/php-runtime.cjs && node tests/api.cjs && node tests/file-management.cjs && node tests/ui.cjs && node tests/file-api.cjs && node tests/service-worker.cjs && node tests/oauth.cjs && node tests/mcp.cjs && node tests/uploads.cjs && node tests/large-uploads.cjs && node tests/large-upload-ui.cjs && node tests/audit.cjs && node tests/archives.cjs && node tests/repository-regressions.cjs && node tests/repository-function.cjs && node tests/repository-ui.cjs && node tests/repository-security.cjs && node tests/repository-consistency.cjs && node tests/repository-mcp.cjs && node tests/operator.cjs && node tests/file-contracts.cjs && node tests/upload-maintenance.cjs",
+    "test": "cd .. && node tests/installation.cjs && node tests/syntax.cjs && node tests/php-runtime.cjs && node tests/api.cjs && node tests/file-management.cjs && node tests/ui.cjs && node tests/file-api.cjs && node tests/service-worker.cjs && node tests/oauth.cjs && node tests/mcp-contracts.cjs && node tests/mcp.cjs && node tests/uploads.cjs && node tests/large-uploads.cjs && node tests/large-upload-ui.cjs && node tests/audit.cjs && node tests/archives.cjs && node tests/repository-regressions.cjs && node tests/repository-function.cjs && node tests/repository-ui.cjs && node tests/repository-security.cjs && node tests/repository-consistency.cjs && node tests/repository-mcp.cjs && node tests/operator.cjs && node tests/file-contracts.cjs && node tests/upload-maintenance.cjs",
     "test:browser": "cd .. && node tests/repository-browser.cjs",
     "test:host-stream": "cd .. && node tests/stream-object.cjs"
   },

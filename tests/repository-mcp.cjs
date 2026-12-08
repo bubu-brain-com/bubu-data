@@ -47,10 +47,13 @@ const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/cli
         }
         const author = await connect('synthetic-mcp-author', 'Repository author test');
         const reviewer = await connect('synthetic-mcp-reviewer', 'Independent reviewer test');
-        const advertised = (await author.listTools()).tools.filter(tool => tool.name.startsWith('repo_')).map(tool => tool.name).sort();
+        const catalogue = (await author.listTools()).tools;
+        const checkContract = require('./mcp-contracts.cjs')(catalogue);
+        const advertised = catalogue.filter(tool => tool.name.startsWith('repo_')).map(tool => tool.name).sort();
         assert.equal(advertised.length, 33);
         async function call(name, args, client = author, denied = false) {
             const response = await client.callTool({ name, arguments: args });
+            checkContract(name, response);
             const result = JSON.parse(response.content[0].text);
             if (denied) {
                 assert.equal(response.isError, true, name + ' must deny an agent');

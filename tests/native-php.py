@@ -19,9 +19,11 @@ FIXTURE = ROOT / 'tests' / 'native-php-fixture'
 PHP = Path(os.environ['BUBU_PHP_BINARY']).resolve()
 CGI = Path(os.environ['BUBU_PHP_CGI']).resolve()
 EXT = PHP.parent / 'ext'
-FLAGS = ['-n', '-d', f'extension_dir={EXT}']
-for extension in ['pdo_sqlite', 'sqlite3', 'fileinfo', 'mbstring', 'openssl', 'curl']:
-    FLAGS += ['-d', f'extension={extension}']
+FLAGS = []
+if os.name == 'nt':
+    FLAGS = ['-n', '-d', f'extension_dir={EXT}']
+    for extension in ['pdo_sqlite', 'sqlite3', 'fileinfo', 'mbstring', 'openssl', 'curl']:
+        FLAGS += ['-d', f'extension={extension}']
 if os.environ.get('BUBU_PHP_CA_FILE'):
     FLAGS += ['-d', 'curl.cainfo=' + os.environ['BUBU_PHP_CA_FILE']]
 FLAGS += ['-d', 'display_errors=0', '-d', 'log_errors=1']
@@ -29,8 +31,10 @@ FIXTURE.mkdir(exist_ok=True)
 shutil.copytree(ROOT / 'bubu-data', FIXTURE / 'bubu-data', dirs_exist_ok=True)
 PRIVATE = FIXTURE / 'private'
 (PRIVATE / 'data').mkdir(parents=True, exist_ok=True)
-ini = [f'extension_dir="{EXT.as_posix()}"', 'display_errors=0', 'log_errors=1']
-ini += [f'extension={name}' for name in ['pdo_sqlite','sqlite3','fileinfo','mbstring','openssl','curl']]
+ini = ['display_errors=0', 'log_errors=1']
+if os.name == 'nt':
+    ini.insert(0, f'extension_dir="{EXT.as_posix()}"')
+    ini += [f'extension={name}' for name in ['pdo_sqlite','sqlite3','fileinfo','mbstring','openssl','curl']]
 if os.environ.get('BUBU_PHP_CA_FILE'):
     ini += ['curl.cainfo="' + Path(os.environ['BUBU_PHP_CA_FILE']).as_posix() + '"']
 (PRIVATE / 'native-php.ini').write_text('\n'.join(ini) + '\n', encoding='utf-8')
@@ -87,7 +91,9 @@ def rpc(name, args):
     assert status == 200 and not errors, (status, errors, body)
     decoded = json.loads(body)
     assert not decoded.get('error') and not decoded.get('result', {}).get('isError'), decoded
-    return json.loads(decoded['result']['content'][0]['text'])
+    value = json.loads(decoded['result']['content'][0]['text'])
+    assert decoded['result'].get('structuredContent') == value, 'Text/structured output mismatch for ' + name
+    return value
 
 results = []
 for attempt in range(5):

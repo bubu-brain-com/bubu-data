@@ -43,9 +43,28 @@ The Git export test imports a Unicode/quoted filename into a disposable bare rep
 
 The default suite includes `operator.cjs` and `file-contracts.cjs`. They exercise real isolated HTTP password/TOTP flows, account creation and activation, plan/quota/password changes, customer and administrator two-factor reset, suspension, deletion and later sign-in. An injected SQLite failure must roll back account data and the operator audit entry together. Deletion also checks customer-linked OAuth and temporary upload cleanup. File-contract tests reject non-boolean destructive switches and unknown arguments, check that rejected calls preserve bytes, and verify explicit true/false controls.
 
-## Native Windows PHP concurrency and URL import
+## MCP contracts
 
-`tests/native-php.py` is an additional integration check using actual independent PHP CGI processes and SQLite. Set `BUBU_PHP_BINARY` to the PHP CLI executable and `BUBU_PHP_CGI` to the CGI executable from an existing, current Windows PHP 8.3+ installation, then run `python tests/native-php.py` from the repository root (`python3` where appropriate). It loads the required extensions from that installation's `ext` directory. If its cURL build needs a CA bundle, set `BUBU_PHP_CA_FILE` to the trusted bundle path; TLS verification stays enabled.
+`mcp-contracts.cjs` reads the real authenticated tool catalogue. It checks all 49 names, input documentation including nested fields, behavior annotations and nonempty output schemas. The official MCP SDK's JSON Schema validator checks actual successful responses in `repository-mcp.cjs`, `file-contracts.cjs` and `uploads.cjs`, including upload protocol variants. These tests also require exact equality between structured results and the existing JSON text. Error results must not expose a successful structured result. Repository calls exercise 30 agent-accessible operations and the three owner-only denials; native URL import remains a separate network check below.
+
+## Continuous checks and security tooling
+
+`.github/workflows/checks.yml` runs on changes to main, pull requests and manual dispatch. Tests run sequentially in one job; superseded runs are cancelled and jobs have explicit time limits. It installs the locked test dependencies, audits the test and optional-host lockfiles, checks PHP syntax, runs the application/MCP suite, native CGI checks, stdio transport checks and synthetic Brain adapter tests.
+
+The following code-scanning job runs CodeQL for JavaScript and Python and Semgrep for PHP, JavaScript and Python. CodeQL does not cover PHP. Actions are pinned to full commit IDs. Semgrep is a development tool pinned in `tools/requirements.txt`, not a production dependency; it uses one worker with explicit memory and per-rule time limits. Its rules and dependency advisory data are fetched from their current upstream services. A passing run establishes results for those checks and that source revision, not absence of all vulnerabilities. Check the actual Actions and code-scanning results after publishing a revision; a workflow file alone is not evidence that a remote run passed.
+
+To run the same Semgrep scan locally in a separate Python 3.10+ virtual environment:
+
+```sh
+python3 -m pip install -r tools/requirements.txt
+semgrep scan --config=p/php --config=p/javascript --config=p/python --metrics=off --disable-version-check --jobs=1 --timeout=10 --max-memory=768 --error bubu-data runtime adapter tools
+```
+
+Dependabot checks the two npm packages, development Python requirements and action references weekly. It proposes changes as pull requests; it does not merge them automatically.
+
+## Native PHP concurrency and URL import
+
+`tests/native-php.py` is an additional integration check using actual independent PHP CGI processes and SQLite. Set `BUBU_PHP_BINARY` to the PHP CLI executable and `BUBU_PHP_CGI` to the CGI executable from an existing, current PHP 8.3+ installation, then run `python tests/native-php.py` from the repository root (`python3` where appropriate). Windows loads the required extensions from that installation's `ext` directory; other hosts use their configured PHP modules. If its cURL build needs a CA bundle, set `BUBU_PHP_CA_FILE` to the trusted bundle path; TLS verification stays enabled.
 
 The check creates only `tests/native-php-fixture/`. Five simultaneous pairs of signed PUTs must each return one 204 and one 409, with exact bytes after finalization. It then imports `https://example.com/` through the real MCP URL handler and verifies stored byte hashes. Set `BUBU_DATA_TEST_PUBLIC_URL` to another small public HTTPS resource when needed. This last check needs public DNS and network access. The ordinary PHP/WASM suite is offline and does not establish a successful external fetch. The native test launches no listener and uses no real account or Bubu Brain.
 
