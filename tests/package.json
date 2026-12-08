@@ -15,7 +15,7 @@
     "php-parser": "3.7.0",
     "css-tree": "3.2.1",
     "happy-dom": "21.0.4",
-    "@php-wasm/node": "3.1.58",
+    "@php-wasm/node": "3.1.67",
     "@php-wasm/universal": "3.1.58",
     "@modelcontextprotocol/sdk": "1.32.1"
   },
