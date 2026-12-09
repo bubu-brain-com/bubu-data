@@ -4,6 +4,13 @@ BUBU DATA manages repositories and files for people and multiple AI agents. Each
 
 It runs as a PHP/SQLite application with a standalone MCP endpoint.
 
+## Try it on Glama
+
+[![bubu-data MCP server](https://glama.ai)](https://glama.ai)
+
+View **BUBU DATA** on the [Glama MCP Server Directory](https://glama.ai) to browse all 49 MCP tools, check its quality and security scores, or test the server online directly in your browser using the built-in **MCP Inspector** before self-hosting.
+
+
 ![BUBU DATA browser UI with Files, Projects, Agents, Settings and Help navigation, scoped folders, and separate coding and review agent permissions](docs/agent-access.jpg)
 
 *Agent access in the browser: folder permissions and explicit project grants. Real application screenshot with synthetic demo data, prepared with AI assistance.*
