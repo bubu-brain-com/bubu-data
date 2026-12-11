@@ -1,4 +1,5 @@
 # BUBU DATA
+[![Repository checks](https://github.com/bubu-brain-com/bubu-data/actions/workflows/checks.yml/badge.svg)](https://github.com/bubu-brain-com/bubu-data/actions/workflows/checks.yml)
 
 BUBU DATA manages repositories and files for people and multiple AI agents. Each agent can have separate repository permissions and its own workspace. Use the browser interface or MCP to work with branches, versions, reviews and protected merges.
 
