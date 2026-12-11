@@ -107,6 +107,14 @@ Small Vault files and legacy temporary uploads are stored in SQLite; large Vault
 
 Git fast-import export is available. Git clone/push and automatic synchronization between Vault files and project versions are not implemented.
 
+## Agent skills & ecosystem
+
+For reusable, integrity-verified agent instructions following the `SKILL.md` standard (including `bubu-data-mcp`, `umem-rust-core-rest-api`, and `pia-mrna-skill-system`), see the dedicated skills repository:
+
+- **[bubu-brain-com/skills](https://github.com)** — curated agent skills with per-version SHA-256/SHA3-512 lockfiles.
+- **[bubu-brain.com](https://bubu-brain.com)** — project overview, documentation, and the self-hosted BUBU Brain memory server.
+
+
 ## Contribute
 
 Focused bug reports, documentation fixes and small improvements are welcome. Read [contributing](CONTRIBUTING.md) and [testing](docs/TESTING.md). Report sensitive security issues privately using the process in [SECURITY.md](SECURITY.md).
