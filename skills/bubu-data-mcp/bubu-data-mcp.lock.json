@@ -1,0 +1,27 @@
+{
+  "skill": "bubu-data-mcp",
+  "activeVersion": "2.0.0-mrna",
+  "immutableCore": true,
+  "versions": {
+    "2.0.0-mrna": {
+      "createdAt": "2026-12-11T18:39:50Z",
+      "coreHash": "sha256:17bb1257b095bdc8c57eae5d3fce979a02127bd184a411385f0e41c51509a9dc",
+      "coreSha3_512": "sha3-512:6dc92241bad9dbddf0e4fe1c5844112e87dd7271c2883bca1a6b1717d25e48050627fb5227b7c681149d23c21d659557ccf8e4401ba8a17a6413b87b6cc60e7e",
+      "transcripts": {
+        "references/auth-connection.md": "sha256:97cbdae8baa2a6bcc61737be02ad71226cbb99df3cd83b3cc39acd36ad513813",
+        "references/repo-review-ops.md": "sha256:e805000872ebd191a4cb522473b49dfe06b1b8315771d54861b13cc0f56dcb9b",
+        "references/troubleshoot.md": "sha256:7f3c998f667968b834fa62e2bfafda5fd8dae5acadf89bf631fa0d4d7aa5cff9",
+        "references/files-vault.md": "sha256:ccdeedd46b16b23ce53f90d33faff45b5f335e0c518181794a104ffd563506fe",
+        "references/repo-workspace.md": "sha256:3970379d18dcf2dabdf71e25db67b91aa0c92b8cf30e4794ad9f40d621f46e29",
+        "references/uploads-large.md": "sha256:8698a8a16fa2f16f2c8e74fbcaf7418f62a43f4ec5276984efbbff3ed4ed170b"
+      },
+      "piAnchor": "0cf10e83d2d05646",
+      "anchored_to": {
+        "twig": 108,
+        "twigPos": 163,
+        "entryHash": "0cf10e83d2d05646f162c230ddc110a0ee696afdfd23b63da5f106c7b9692d5a"
+      }
+    }
+  },
+  "history": []
+}
