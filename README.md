@@ -1,6 +1,8 @@
 # BUBU DATA
 [![Repository checks](https://github.com/bubu-brain-com/bubu-data/actions/workflows/checks.yml/badge.svg)](https://github.com/bubu-brain-com/bubu-data/actions/workflows/checks.yml)
 
+[![RepoRanker](https://reporanker.com/badge/bubu-brain-com/bubu-data)](https://reporanker.com/repos/bubu-brain-com/bubu-data)
+
 BUBU DATA manages repositories and files for people and multiple AI agents. Each agent can have separate repository permissions and its own workspace. Use the browser interface or MCP to work with branches, versions, reviews and protected merges.
 
 It runs as a PHP/SQLite application with a standalone MCP endpoint.
