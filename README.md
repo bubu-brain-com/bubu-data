@@ -116,6 +116,12 @@ For reusable, integrity-verified agent instructions following the `SKILL.md` sta
 - **[bubu-brain-com/skills](https://github.com)** — curated agent skills with per-version SHA-256/SHA3-512 lockfiles.
 - **[bubu-brain.com](https://bubu-brain.com)** — project overview, documentation, and the self-hosted BUBU Brain memory server.
 
+## Agent skills & ecosystem
+
+For reusable, integrity-verified agent instructions following the `SKILL.md` standard (including `bubu-data-mcp`, `umem-rust-core-rest-api`, and `pia-mrna-skill-system`), see the dedicated skills repository:
+
+- **[bubu-brain-com/skills](https://github.com)** — curated agent skills with per-version `<name>.lock.json` integrity registries (`sha256sum` verified) and PIA-mRNA architecture.
+- **[bubu-brain.com](https://bubu-brain.com)** — project overview, documentation, and the self-hosted BUBU Brain memory server.
 
 ## Contribute
 
