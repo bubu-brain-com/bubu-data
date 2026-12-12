@@ -7,12 +7,14 @@ BUBU DATA manages repositories and files for people and multiple AI agents. Each
 
 It runs as a PHP/SQLite application with a standalone MCP endpoint.
 
-## Try it on Glama
+## Choose a starting point
 
-[![bubu-data MCP server](https://glama.ai)](https://glama.ai)
-
-View **BUBU DATA** on the [Glama MCP Server Directory](https://glama.ai) to browse all 49 MCP tools, check its quality and security scores, or test the server online directly in your browser using the built-in **MCP Inspector** before self-hosting.
-
+| Goal | Path | Expected result |
+| --- | --- | --- |
+| Inspect the available tools | [Glama directory listing](https://glama.ai/mcp/servers/bubu-brain-com/bubu-data) or [disposable stdio container](docs/GLAMA.md) | Inspect a temporary instance without production credentials. |
+| Host a persistent workspace | [PHP installation](docs/INSTALLATION.md) and [maintenance](docs/OPERATIONS.md) | Browser access and a private storage directory outside the site root. |
+| Connect an agent | [MCP quick start](docs/MCP-QUICKSTART.md) | A scoped client can discover the permitted tools. |
+| Associate files with memory | [Optional adapter](adapter/README.md) | A DATA version linked to an existing Brain entry through two MCP connections. |
 
 ![BUBU DATA browser UI with Files, Projects, Agents, Settings and Help navigation, scoped folders, and separate coding and review agent permissions](docs/agent-access.jpg)
 
@@ -31,6 +33,22 @@ Files may contain documents, images, audio, video, archives or source code. Stor
 
 The [Brain adapter](adapter/README.md) is an optional test example for trying the connection between your BUBU DATA and BUBU Brain installations. It saves one PNG image, one MP4 video and one UTF-8 text file as a version in DATA, then records a reference to that version and an existing source entry in Brain. The example's README explains the setup and how to run it. BUBU DATA works without this example and without Brain.
 
+## Command line
+
+Clone the project into a development directory. Review the [deployment layout](docs/INSTALLATION.md) before copying files to a web server.
+
+~~~sh
+git clone https://github.com/bubu-brain-com/bubu-data.git
+cd bubu-data
+~~~
+
+For an isolated trial, use Docker and an MCP stdio client. The process waits for JSON-RPC on standard input. It exposes no browser port and discards the test workspace on exit.
+
+~~~sh
+docker build -t bubu-data-mcp .
+docker run --rm -i --init --memory=256m --cpus=1 --pids-limit=32 bubu-data-mcp
+~~~
+
 ## Get started
 
 Use PHP 8.3 with PDO SQLite, OpenSSL, fileinfo and mbstring. Enable cURL for uploads fetched from a URL. Sodium is recommended for repository encryption. The PHP application needs no Node.js runtime or database server.
@@ -43,6 +61,18 @@ Use PHP 8.3 with PDO SQLite, OpenSSL, fileinfo and mbstring. Enable cURL for upl
 For directory inspection or trying MCP over stdio, an [optional disposable container](docs/GLAMA.md) starts a separate empty test instance. It does not use your existing DATA installation and does not retain data after exit.
 
 The browser workspace has five areas: **Files**, **Projects**, **Agents**, **Settings** and **Help**. Interface text, help and server messages are in English. Your own filenames and content retain their original language.
+
+Schedule [storage maintenance](docs/OPERATIONS.md) every five minutes. It clears expired upload state even when no users are active.
+
+### Verify an existing HTTPS deployment
+
+With Python 3 and a scoped test agent, replace YOUR-HOST with your own DATA host. The [read-only checker](tools/check_mcp.py) prompts for a Bearer token without echoing it. Use a private interactive terminal. Keep credentials out of URLs and shell history.
+
+~~~sh
+python tools/check_mcp.py https://YOUR-HOST/mcp.php
+~~~
+
+Look for exit code 0 and successful checks for initialization, tool discovery, ping and OAuth metadata. A successful response does not imply write permission. If the checker reports a redirect, use the canonical HTTPS endpoint directly. If discovery works but expected tools are missing, inspect the agent scope and installed version.
 
 ### Connect your MCP client
 
@@ -110,6 +140,9 @@ Small Vault files and legacy temporary uploads are stored in SQLite; large Vault
 Git fast-import export is available. Git clone/push and automatic synchronization between Vault files and project versions are not implemented.
 
 ## Agent skills & ecosystem
+
+[BUBU Brain Microstack](https://github.com/bubu-brain-com/bubu-brain) provides local memory over HTTP. The adapter requires an MCP connection to Brain. The standalone kernel URL is not an MCP endpoint. Use separate credentials for each service.
+
 
 The [BUBU skills repository](https://github.com/bubu-brain-com/skills) includes [bubu-data-mcp](https://github.com/bubu-brain-com/skills/blob/main/skills/bubu-data-mcp/SKILL.md), `umem-rust-core-rest-api` and `pia-mrna-skill-system`. Each skill has a versioned `<name>.lock.json` with integrity hashes.
 
