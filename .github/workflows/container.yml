@@ -52,8 +52,7 @@ jobs:
               {'id': 3, 'method':'tools/call', 'params': {'name':'files_write_text',
                'arguments': {'path':'hello.txt','content':'Synthetic CI fixture'}}}
           ]
-          payload = ''.join(json.dumps(dict(m, jsonrpc='2.0')) + '
-' for m in messages)
+          payload = ''.join(json.dumps(dict(m, jsonrpc='2.0')) + chr(10) for m in messages)
           output = subprocess.check_output(['docker', *flags, '--network=none', image],
                                            input=payload, text=True, timeout=90)
           replies = [json.loads(line) for line in output.splitlines()]
