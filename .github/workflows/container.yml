@@ -1,0 +1,65 @@
+name: Docker MCP sandbox
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/container.yml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'server.json'
+      - 'bubu-data/**'
+      - 'private/config.example.php'
+      - 'runtime/mcp-*'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build Linux image
+        run: docker build --pull --label org.opencontainers.image.revision=$GITHUB_SHA -t bubu-data:test .
+      - name: Check image metadata and MCP over isolated stdio
+        shell: python
+        run: |
+          import json, subprocess
+          from pathlib import Path
+
+          manifest = json.loads(Path('server.json').read_text())
+          package = manifest['packages'][0]
+          image = 'bubu-data:test'
+          config = json.loads(subprocess.check_output(['docker','image','inspect',image]))[0]['Config']
+          assert config['User'] == '65532:65532'
+          assert config['Labels']['io.modelcontextprotocol.server.name'] == manifest['name']
+          assert config['Labels']['org.opencontainers.image.source'] == manifest['repository']['url']
+          assert package['identifier'] == 'ghcr.io/bubu-brain-com/bubu-data:' + manifest['version']
+          flags = ['run','--rm','-i','--init','--memory=256m','--cpus=1','--pids-limit=32']
+          assert [a['value'] for a in package['runtimeArguments']] == flags
+          messages = [
+              {'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-11-25',
+               'capabilities': {}, 'clientInfo': {'name':'ci','version':'1.0'}}},
+              {'method':'notifications/initialized'},
+              {'id': 2, 'method':'tools/list'},
+              {'id': 3, 'method':'tools/call', 'params': {'name':'files_write_text',
+               'arguments': {'path':'hello.txt','content':'Synthetic CI fixture'}}}
+          ]
+          payload = ''.join(json.dumps(dict(m, jsonrpc='2.0')) + '
+' for m in messages)
+          output = subprocess.check_output(['docker', *flags, '--network=none', image],
+                                           input=payload, text=True, timeout=90)
+          replies = [json.loads(line) for line in output.splitlines()]
+          assert [r['id'] for r in replies] == [1,2,3], replies
+          assert replies[0]['result']['serverInfo']['name']
+          tools = replies[1]['result']['tools']
+          assert 'files_write_text' in {t['name'] for t in tools}
+          assert not replies[2]['result'].get('isError'), replies[2]
+          print('MCP initialized,', len(tools), 'tools discovered, synthetic write passed')
