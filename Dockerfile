@@ -1,4 +1,6 @@
 FROM debian:trixie-slim
+LABEL io.modelcontextprotocol.server.name="io.github.bubu-brain-com/bubu-data"
+LABEL org.opencontainers.image.source="https://github.com/bubu-brain-com/bubu-data"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

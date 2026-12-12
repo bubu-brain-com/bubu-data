@@ -1,0 +1,67 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bubu-brain-com/bubu-data",
+  "title": "BUBU DATA",
+  "description": "Disposable BUBU DATA stdio sandbox for testing file and repository tools.",
+  "version": "1.0.0",
+  "websiteUrl": "https://bubu-brain.com",
+  "repository": {
+    "url": "https://github.com/bubu-brain-com/bubu-data",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/bubu-brain-com/bubu-data:1.0.0",
+      "version": "1.0.0",
+      "runtimeHint": "docker",
+      "runtimeArguments": [
+        {
+          "type": "positional",
+          "description": "Run a container from the image.",
+          "value": "run",
+          "valueHint": "run"
+        },
+        {
+          "type": "positional",
+          "description": "Automatically remove the container when the client disconnects.",
+          "value": "--rm",
+          "valueHint": "--rm"
+        },
+        {
+          "type": "positional",
+          "description": "Forward the client's stdio to the container process.",
+          "value": "-i",
+          "valueHint": "-i"
+        },
+        {
+          "type": "positional",
+          "description": "Run an init process (PID 1) to reap PHP sandbox child processes.",
+          "value": "--init",
+          "valueHint": "--init"
+        },
+        {
+          "type": "positional",
+          "description": "Limit the container to 256 MB of memory.",
+          "value": "--memory=256m",
+          "valueHint": "--memory=256m"
+        },
+        {
+          "type": "positional",
+          "description": "Limit the container to one CPU.",
+          "value": "--cpus=1",
+          "valueHint": "--cpus=1"
+        },
+        {
+          "type": "positional",
+          "description": "Limit the container to 32 processes.",
+          "value": "--pids-limit=32",
+          "valueHint": "--pids-limit=32"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
