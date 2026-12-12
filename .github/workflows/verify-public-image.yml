@@ -1,0 +1,21 @@
+name: Verify public GHCR image
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-public-image.yml']
+permissions: {}
+jobs:
+  anonymous-pull:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pull without credentials and verify the published digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          image=ghcr.io/bubu-brain-com/bubu-data
+          digest=sha256:cb3b3ed79c158b6d455c02cf454357f7045bbb50f62e405a7cbbea7bc6360630
+          docker pull "$image:1.0.0"
+          docker image inspect "$image:1.0.0" --format '{{json .RepoDigests}}' | jq -e --arg expected "$image@$digest" 'index($expected) != null'
