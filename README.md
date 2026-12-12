@@ -111,17 +111,9 @@ Git fast-import export is available. Git clone/push and automatic synchronizatio
 
 ## Agent skills & ecosystem
 
-For reusable, integrity-verified agent instructions following the `SKILL.md` standard (including `bubu-data-mcp`, `umem-rust-core-rest-api`, and `pia-mrna-skill-system`), see the dedicated skills repository:
+The [BUBU skills repository](https://github.com/bubu-brain-com/skills) includes [bubu-data-mcp](https://github.com/bubu-brain-com/skills/blob/main/skills/bubu-data-mcp/SKILL.md), `umem-rust-core-rest-api` and `pia-mrna-skill-system`. Each skill has a versioned `<name>.lock.json` with integrity hashes.
 
-- **[bubu-brain-com/skills](https://github.com)** — curated agent skills with per-version SHA-256/SHA3-512 lockfiles.
-- **[bubu-brain.com](https://bubu-brain.com)** — project overview, documentation, and the self-hosted BUBU Brain memory server.
-
-## Agent skills & ecosystem
-
-For reusable, integrity-verified agent instructions following the `SKILL.md` standard (including `bubu-data-mcp`, `umem-rust-core-rest-api`, and `pia-mrna-skill-system`), see the dedicated skills repository:
-
-- **[bubu-brain-com/skills](https://github.com)** — curated agent skills with per-version `<name>.lock.json` integrity registries (`sha256sum` verified) and PIA-mRNA architecture.
-- **[bubu-brain.com](https://bubu-brain.com)** — project overview, documentation, and the self-hosted BUBU Brain memory server.
+[BUBU Brain](https://bubu-brain.com) is an optional self-hosted memory server. See the [adapter example](adapter/README.md) to connect it to BUBU DATA.
 
 ## Contribute
 
