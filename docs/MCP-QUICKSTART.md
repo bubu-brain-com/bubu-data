@@ -63,6 +63,8 @@ After connecting, inspect `initialize` and `tools/list`; this source exposes 49 
 
 For files larger than 5 MiB, use files_upload_session and its chunks-v1 response: upload bounded 4 MiB parts with SHA-256, inspect status when resuming, then call files_upload_finalize. The maximum is 5 GiB. Never send a complete multi-gigabyte file as Base64 or one HTTP body. See [the resumable protocol](LARGE-FILES.md). files_read returns the usual scoped signed download URL; inline text and repository-object limits are separate.
 
+Choose a transfer method using both the file size and the connected service's returned schema. A client may adopt a lower inline-transfer threshold (for example 1 MiB) to protect its context budget; that is a client policy, not the server's 5 MiB inline-upload limit. For a signed upload, select the single-PUT or `chunks-v1` protocol actually returned by `files_upload_session`. Do not send a complete large file to a chunked session. Treat signed transfer URLs as temporary credentials and do not paste them into public logs or messages. A network failure after transfer is not proof of failure; inspect the session and receipt before retrying.
+
 ## Choose Vault or repository operations
 
 Vault files and versioned repository files are separate stores. A matching path does not keep them synchronized.
