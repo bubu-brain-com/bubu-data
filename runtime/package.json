@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "@php-wasm/node": "3.1.58",
-    "@php-wasm/universal": "3.1.58"
+    "@php-wasm/universal": "3.1.71"
   },
   "engines": {
     "node": ">=24.18.0",
